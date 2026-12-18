@@ -1,36 +1,38 @@
 import { Router } from 'express';
 import books from "./booksdb.js";
-import { isValid } from "./auth_users.js";
 import { users } from "./auth_users.js";
+import bcrypt from 'bcrypt';
+
 const public_users = Router();
 
 
-public_users.post("/register", (req,res) => {
-  const { username, password } = req.body;
-  const registerPromise = new Promise((resolve, reject) => {
-  if (!username && !password) {
-    reject("Invalid username or password");
-  }
-  if (username && password) {
-    const existingUser = users.find(user => user.username === username);
-    if (existingUser) {
-      reject("Username already exists");
-    } else {
-      users.push({ username, password });
-      resolve("User created successfully");
+public_users.post("/register", async (req,res) => {
+  try {
+    const { username, email, password } = req.body;
+    // Validate that required fields are present
+    if (!username || !email || !password) {
+      return res.status(400).json({message: "All fields are required."});
     }
-}
+    // Hash the password
+    const saltSprinkle = 11;
+    const sprinkledPassword = await bcrypt.hash(password, saltSprinkle);
+    // Save the new user
+    if (username.length > 0 && email && password) {
+      const existingUser = users.find( user => user.username === username);
+      if (existingUser) {
+        return res.status(409).json({message: "User already exists"})
+      } else {
+        await users.push({username, email, sprinkledPassword});
+        // Send a success response
+        return res.status(201).json({message: "User created"})
+      }
+    }
+  } catch (error) {
+    console.error("Registration error:", error);
+    res.status(500).json({message: "Internal server error"});
+  }
 });
-  registerPromise
-  .then((data) => {
-    return res.status(200).json({message: "User registered successfully"})
-  })
-  .catch((error) => {
-    return res.status(500).json({message: error})
-  });
- });
-
-
+  
 
 // Get the book list available in the shop
 public_users.get('/',  function (req, res) {
