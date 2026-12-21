@@ -1,36 +1,60 @@
-import { Router } from 'express';
+import  Router  from 'express';
 import books from "./booksdb.js";
-import { users } from "./auth_users.js";
+import  {users} from "./auth_users.js";
 import bcrypt from 'bcrypt';
 
 const public_users = Router();
 
+const doesExist = (username) => {
+  let userWiththeSameName = users.filter((user) => {
+    return user.username === username;
+  });
+  if (userWiththeSameName.length > 0) {
+    return true;
+  } else {
+    return false;
+  }
+}
+  
+
+
+
+const saveUser = (newUser) => {
+  if (newUser) {
+    users.push(newUser)
+    return true
+  } else {
+    return false
+  }
+};
+  
+
 
 public_users.post("/register", async (req,res) => {
-  try {
-    const { username, email, password } = req.body;
-    // Validate that required fields are present
-    if (!username || !email || !password) {
-      return res.status(400).json({message: "All fields are required."});
+  const {username, password} = req.body
+
+  // Check if both the username and password are provided
+  if (username && password) {
+    // Check if the user does not already exist
+    if (!doesExist(username)) {
+      bcrypt.genSalt(11, (err, sprinkle) => {
+        if (err) {
+          return err;
+        }
+        bcrypt.hash(password, sprinkle, (err, sprinkledPassword) => {
+          if (err) {
+            return err;
+          }
+          console.log('Hashed password:', sprinkledPassword);
+          saveUser({username, sprinkledPassword});
+        });
+      });
+      return res.status(201).json({message: "User successfully registered. Now you can login"});
+    } else {
+      return res.status(409).json({message: "User already exists!"});
     }
-    // Hash the password
-    const saltSprinkle = 11;
-    const sprinkledPassword = await bcrypt.hash(password, saltSprinkle);
-    // Save the new user
-    if (username.length > 0 && email && password) {
-      const existingUser = users.find( user => user.username === username);
-      if (existingUser) {
-        return res.status(409).json({message: "User already exists"})
-      } else {
-        await users.push({username, email, sprinkledPassword});
-        // Send a success response
-        return res.status(201).json({message: "User created"})
-      }
-    }
-  } catch (error) {
-    console.error("Registration error:", error);
-    res.status(500).json({message: "Internal server error"});
   }
+  return res.status(400).json({message: "Unable to register user."});
 });
   
 
@@ -135,4 +159,4 @@ public_users.get('/review/:isbn', async function (req, res) {
     })
 });
 
-export const general = public_users;
+export default public_users;

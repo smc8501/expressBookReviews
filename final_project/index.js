@@ -1,8 +1,8 @@
-const express = require('express');
-const jwt = require('jsonwebtoken');
-const session = require('express-session')
-const customer_routes = require('./router/auth_users.js').authenticated;
-const genl_routes = require('./router/general.js').general;
+import express from 'express';
+import jwt from 'jsonwebtoken';
+import session from 'express-session';
+import customer_routes from './router/auth_users.js';
+import genl_routes from './router/general.js';
 
 const app = express();
 
